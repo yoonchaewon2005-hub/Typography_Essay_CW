@@ -1,0 +1,58 @@
+/* 1920px 시안을 화면 너비에 맞춰 그대로 확대·축소합니다. */
+* { box-sizing: border-box; }
+html { background: var(--bg, #fff); -webkit-text-size-adjust: 100%; }
+body { margin: 0; background: var(--bg); overflow-x: hidden; }
+svg { display: block; width: 100%; height: auto; }
+[hidden] { display: none; }
+
+.stage { position: relative; overflow: hidden; }
+.art.over { position: absolute; inset: 0; pointer-events: none; }
+.art.over a, .art.over [data-cmp], .art.over .poster { pointer-events: auto; }
+.film { position: absolute; object-fit: fill; }
+.hit { fill: transparent; pointer-events: all; }
+
+[data-cmp][role="button"], .poster { cursor: pointer; }
+.poster { transition: opacity .25s; }
+.poster:hover { opacity: .88; }
+[role="button"]:focus:not(:focus-visible) { outline: none; }
+a:focus-visible, [role="button"]:focus-visible, button:focus-visible { outline: 3px solid #7a5cff; outline-offset: 4px; }
+
+/* 타이핑 커서 */
+.cursor { animation: blink 1s steps(1) infinite; }
+.cursor.busy { animation: none; }
+.cursor.gone { animation: none; opacity: 0; transition: opacity .4s; }
+@keyframes blink { 50% { opacity: 0; } }
+
+/* 상단 메뉴 */
+.nav { position: fixed; inset: 0 0 auto; z-index: 10; }
+.nav-m { display: none; }
+.navlink path { transition: fill .15s; }
+.navlink:hover path, .navlink:focus-visible path { fill: #000; }
+
+/* 맨 위로 */
+.top { position: fixed; right: 5.4vw; bottom: 1.95vw; width: max(3.125vw, 40px); padding: 0; border: 0; background: none; cursor: pointer; z-index: 9; }
+
+/* 포스터 크게 보기 */
+.lightbox { width: min(92vw, calc(90vh * var(--r))); max-width: none; max-height: none; padding: 0; border: 0; background: none; overflow: visible; }
+.lightbox::backdrop { background: rgb(0 0 0 / .8); }
+.lightbox[open] { animation: rise .3s cubic-bezier(0, 0, .58, 1); }
+.lightbox .close { position: absolute; top: -8px; right: -52px; width: 44px; height: 44px; border: 0; background: none; color: #fff; font: 300 36px/1 sans-serif; cursor: pointer; }
+@keyframes rise { from { transform: translateY(100vh); } }
+
+.sr { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+
+@media (max-width: 900px) {
+  .lightbox .close { top: -46px; right: 0; }
+}
+/* 휴대폰에서는 메뉴 글자가 너무 작아져서 따로 보여 줍니다. */
+@media (max-width: 700px) {
+  .nav > svg { display: none; }
+  .nav-m { display: flex; gap: 4px; align-items: center; height: 48px; padding: 0 8px 0 16px; font: 500 13px/1 sans-serif; background: #f3f6f4; color: #000; }
+  .nav-en .nav-m { background: #ecd6de; }
+  .nav-m b { margin-right: auto; font-weight: 500; }
+  .nav-m a, .nav-m span { padding: 14px 8px; color: #666; text-decoration: none; }
+  .nav-m span { color: #000; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lightbox[open] { animation: none; }
+}

@@ -1,0 +1,173 @@
+// 피그마 프로토타입의 상태 전환(클릭 · 호버 · 시간 지연)을 재현합니다.
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SPRING = 'cubic-bezier(.3, 1.5, .5, 1)';
+const layers = el => [...el.querySelectorAll('[data-n]')].filter(c => c.parentElement.closest('[data-n], .v') === el);
+const matrix = el => el.transform.baseVal.consolidate()?.matrix ?? new DOMMatrix();
+const css = m => `matrix(${m.a},${m.b},${m.c},${m.d},${m.e},${m.f})`;
+const size = el => el.dataset.s.split(',').map(Number);
+const fills = el => [...el.querySelectorAll('path[fill]')];
+const glyphs = el => [...el.querySelectorAll(':scope > .gl')];
+const alpha = el => +(el.getAttribute('opacity') ?? 1);
+
+// 색만 다른 도형은 색을 자연스럽게 바꿉니다.
+function recolor(a, b, opt, out) {
+  const fa = fills(a);
+  fills(b).forEach((p, i) => {
+    const c = fa[i]?.getAttribute('fill'), d = p.getAttribute('fill');
+    if (c && c !== d && c[0] === '#' && d[0] === '#') out.push(p.animate({ fill: [c, d] }, opt));
+  });
+}
+
+// 자간 · 행간이 바뀌는 글자는 한 글자씩 움직입니다.
+function moveGlyphs(a, b, opt, out) {
+  const ga = glyphs(a), gb = glyphs(b);
+  if (!ga.length || ga.length !== gb.length || a.getAttribute('aria-label') !== b.getAttribute('aria-label')) return false;
+  gb.forEach((g, i) => {
+    const m = matrix(ga[i]), k = ga[i].dataset.z / g.dataset.z;
+    out.push(g.animate({ transform: [`matrix(${k},0,0,${k},${m.e},${m.f})`, css(matrix(g))] }, opt));
+  });
+  recolor(a, b, opt, out);
+  out.push(b.animate({ transform: [css(matrix(a)), css(matrix(b))], opacity: [alpha(a), alpha(b)] }, opt));
+  out.push(a.animate({ opacity: [0, 0] }, opt));
+  return true;
+}
+
+// 이름이 같은 레이어끼리 짝지어 위치 · 크기 · 투명도를 이어 줍니다. (Smart Animate)
+function morph(from, to, opt, out) {
+  const pool = layers(from);
+  for (const b of layers(to)) {
+    const i = pool.findIndex(a => a.dataset.n === b.dataset.n);
+    if (i < 0) { out.push(b.animate({ opacity: [0, alpha(b)] }, opt)); continue; }
+    const a = pool.splice(i, 1)[0];
+    if (moveGlyphs(a, b, opt, out)) continue;
+    const [aw, ah] = size(a), [bw, bh] = size(b);
+    const ma = matrix(a), mb = matrix(b);
+    const sx = bw ? aw / bw : 1, sy = bh ? ah / bh : 1;
+    const start = DOMMatrix.fromMatrix(ma).scale(sx || 1, sy || 1);
+    const end = DOMMatrix.fromMatrix(mb).scale(sx ? 1 / sx : 1, sy ? 1 / sy : 1);
+    const same = a.dataset.k === b.dataset.k;
+    if (same) recolor(a, b, opt, out);
+    out.push(b.animate({ transform: [css(start), css(mb)], opacity: [same ? alpha(a) : 0, alpha(b)] }, opt));
+    out.push(a.animate(same ? { opacity: [0, 0] } : { transform: [css(ma), css(end)], opacity: [alpha(a), 0] }, opt));
+  }
+  for (const a of pool) out.push(a.animate({ opacity: [alpha(a), 0] }, opt));
+}
+
+function setup(cmp) {
+  const states = [...cmp.querySelectorAll(':scope > .v')];
+  const byId = Object.fromEntries(states.map(s => [s.dataset.v, s]));
+  const rules = s => s.dataset.on ? JSON.parse(s.dataset.on) : {};
+  const first = states[0];
+  let now = first, timer = 0, running = [], visible = false, started = false;
+
+  function settle() {
+    running.forEach(a => a.cancel());
+    running = [];
+    states.forEach(s => s.toggleAttribute('hidden', s !== now));
+  }
+  function go(rule) {
+    const next = byId[rule.to];
+    if (!next || next === now) return;
+    clearTimeout(timer);
+    settle();
+    const prev = now;
+    now = next;
+    if (reduced || rule.t === 'cut' || !rule.d) { settle(); wait(); return; }
+    next.removeAttribute('hidden');
+    const opt = { duration: rule.d, easing: rule.e === 'spring' ? SPRING : rule.e, fill: 'both' };
+    if (rule.t === 'smart') morph(prev, next, opt, running);
+    else running.push(next.animate({ opacity: [0, 1] }, opt), prev.animate({ opacity: [1, 0] }, opt));
+    const mine = running;
+    Promise.all(mine.map(a => a.finished)).then(() => {
+      if (mine !== running) return;
+      settle();
+      wait();
+    }, () => {});
+  }
+  function wait() {
+    const { delay } = rules(now);
+    if (delay && visible) timer = setTimeout(go, delay.w, delay);
+  }
+  const back = d => ({ to: first.dataset.v, t: 'smart', d, e: 'ease-out' });
+
+  const start = rules(first);
+  if (start.click) {
+    const press = () => {
+      const r = rules(now);
+      if (r.click) go(r.click);
+    };
+    cmp.addEventListener('click', press);
+    cmp.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); press(); }
+    });
+  }
+  if (start.hover) {
+    cmp.addEventListener('pointerenter', e => { if (e.pointerType !== 'touch') go(start.hover); });
+    cmp.addEventListener('pointerleave', e => { if (e.pointerType !== 'touch') go(back(start.hover.d)); });
+    cmp.addEventListener('click', () => {
+      if (matchMedia('(hover: none)').matches) go(now === first ? start.hover : back(200));
+    });
+  }
+  // 자동으로 시작하는 애니메이션은 화면에 보일 때 재생합니다.
+  new IntersectionObserver(([e]) => {
+    visible = e.isIntersecting;
+    if (visible && !started) { started = true; wait(); }
+    else if (visible && !running.length) { clearTimeout(timer); wait(); }
+  }, { threshold: 0.2 }).observe(cmp);
+}
+document.querySelectorAll('[data-cmp]').forEach(setup);
+
+// 타이핑: 커서가 깜빡이며 한 글자씩 입력됩니다.
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+async function type(el) {
+  if (reduced) return;
+  const text = el.querySelector('[aria-label]');
+  const gl = glyphs(text), chars = [...text.getAttribute('aria-label')];
+  const korean = /[가-힣]/.test(text.getAttribute('aria-label'));
+  const dim = el.dataset.dim, full = gl[0].getAttribute('fill');
+  const boxes = gl.map(g => ({ x: matrix(g).e + g.getBBox().x, w: g.getBBox().width }));
+  const z = +gl[0].dataset.z, base = matrix(gl[0]).f;
+  const cursor = document.createElementNS('http://www.w3.org/2000/svg', 'rect');
+  for (const [k, v] of Object.entries({ width: z * .045, height: z * .95, y: base - z * .8, x: boxes[0].x, fill: full, class: 'cursor' })) cursor.setAttribute(k, v);
+  text.append(cursor);
+  gl.forEach(g => { g.style.visibility = 'hidden'; g.style.transition = 'fill .35s'; });
+  await new Promise(done => new IntersectionObserver((e, o) => {
+    if (e.some(x => x.isIntersecting)) { o.disconnect(); done(); }
+  }).observe(text));
+  await sleep(700);
+  let i = 0;
+  for (const c of chars) {
+    cursor.classList.add('busy');
+    if (c === ' ') { // 단어가 끝나면 잠깐 숨을 고릅니다.
+      cursor.setAttribute('x', boxes[i].x - z * .08);
+      cursor.classList.remove('busy');
+      await sleep(korean ? 420 : 240);
+      if (dim) gl.slice(0, i).forEach(g => { g.style.fill = dim; });
+      continue;
+    }
+    gl[i].style.visibility = '';
+    cursor.setAttribute('x', boxes[i].x + boxes[i].w + z * .08);
+    i++;
+    await sleep((korean ? 190 : 75) + Math.random() * (korean ? 110 : 70));
+  }
+  cursor.classList.remove('busy');
+  await sleep(350);
+  gl.forEach(g => { g.style.fill = ''; });
+  await sleep(2400);
+  cursor.classList.add('gone');
+}
+document.querySelectorAll('[data-type]').forEach(type);
+
+document.querySelectorAll('[data-poster]').forEach(el => {
+  const box = document.getElementById(el.dataset.poster);
+  const open = () => box.showModal();
+  el.addEventListener('click', open);
+  el.addEventListener('keydown', e => {
+    if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); }
+  });
+  box.addEventListener('click', e => { if (!e.target.closest('svg')) box.close(); });
+});
+
+document.querySelector('.top')?.addEventListener('click', () => {
+  scrollTo({ top: 0, behavior: reduced ? 'auto' : 'smooth' });
+});
