@@ -91,6 +91,19 @@ function setup(cmp) {
   const back = d => ({ to: first.dataset.v, t: 'smart', d, e: 'ease-out' });
 
   const start = rules(first);
+  if ('auto' in cmp.dataset) { autoplay(); return; }
+
+  // 타이틀: 화면에 들어오면 재생하고, 벗어나면 처음 장면으로 되돌립니다.
+  function autoplay() {
+    const rewind = () => { clearTimeout(timer); now = first; settle(); };
+    const play = () => { rewind(); timer = setTimeout(go, 400, start.click); };
+    new IntersectionObserver(([e]) => {
+      if (e.intersectionRatio >= 0.2 && !visible) { visible = true; play(); }
+      else if (e.intersectionRatio < 0.02 && visible) { visible = false; rewind(); }
+    }, { threshold: [0, 0.02, 0.2], rootMargin: '-7% 0px 0px' }).observe(cmp);
+    // 타이틀이 조금 보이는 상태에서 TOP을 눌러도 처음부터 재생합니다.
+    document.querySelector('.top')?.addEventListener('click', () => { if (visible) play(); });
+  }
   if (start.click) {
     const press = () => {
       const r = rules(now);
