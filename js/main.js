@@ -92,6 +92,27 @@ function setup(cmp) {
 
   const start = rules(first);
   if ('auto' in cmp.dataset) { autoplay(); return; }
+  if ('once' in cmp.dataset) { playOnce(); return; }
+
+  // 화면에 들어오면 0.5초 뒤 한 번 재생하고 마지막 장면을 유지합니다.
+  function playOnce() {
+    const seen = new IntersectionObserver(([e]) => {
+      if (e.intersectionRatio < 0.6) return;
+      seen.disconnect();
+      visible = true; // 도중에 스크롤해도 끝까지 재생
+      timer = setTimeout(go, 500, start.click);
+    }, { threshold: 0.6 });
+    seen.observe(cmp);
+    // 브라우저의 뒤로 가기로 돌아와도 처음부터 다시 재생합니다.
+    addEventListener('pageshow', e => {
+      if (!e.persisted) return;
+      clearTimeout(timer);
+      now = first;
+      settle();
+      seen.disconnect();
+      seen.observe(cmp);
+    });
+  }
 
   // 타이틀: 화면에 들어오면 재생하고, 벗어나면 처음 장면으로 되돌립니다.
   function autoplay() {
