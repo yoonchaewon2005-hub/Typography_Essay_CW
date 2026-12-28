@@ -24,7 +24,8 @@ a:focus-visible, [role="button"]:focus-visible, button:focus-visible { outline: 
 @keyframes blink { 50% { opacity: 0; } }
 
 /* 상단 메뉴 */
-.nav { position: fixed; inset: 0 0 auto; z-index: 10; }
+/* 피그마 배경 블러 10 = CSS blur 5px (1920px 기준) */
+.nav { --blur: blur(max(.26vw, 3px)); position: fixed; inset: 0 0 auto; z-index: 10; -webkit-backdrop-filter: var(--blur); backdrop-filter: var(--blur); }
 .nav-m { display: none; }
 .navlink path { transition: fill .15s; }
 .navlink:hover path, .navlink:focus-visible path { fill: #000; }
@@ -47,8 +48,8 @@ a:focus-visible, [role="button"]:focus-visible, button:focus-visible { outline: 
 /* 휴대폰에서는 메뉴 글자가 너무 작아져서 따로 보여 줍니다. */
 @media (max-width: 700px) {
   .nav > svg { display: none; }
-  .nav-m { display: flex; gap: 4px; align-items: center; height: 48px; padding: 0 8px 0 16px; font: 500 13px/1 sans-serif; background: #f3f6f4; color: #000; }
-  .nav-en .nav-m { background: #ecd6de; }
+  .nav-m { display: flex; gap: 4px; align-items: center; height: 48px; padding: 0 8px 0 16px; font: 500 13px/1 sans-serif; background: rgb(243 246 244 / .8); color: #000; }
+  .nav-en .nav-m { background: rgb(237 219 229 / .8); }
   .nav-m b { margin-right: auto; font-weight: 500; }
   .nav-m a, .nav-m span { padding: 14px 8px; color: #666; text-decoration: none; }
   .nav-m span { color: #000; }
