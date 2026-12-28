@@ -32,6 +32,25 @@ a:focus-visible, [role="button"]:focus-visible, button:focus-visible { outline: 
 .title.play .row svg, .title.play .frame > div, .title.play img { animation-play-state: running; }
 @keyframes gather { from { transform: translate3d(var(--from), 0, 0); } }
 
+/* 케이크: 삼각형 → 몸통 → 층 → 색이 차례로 이어집니다. --at은 각 동작의 시작 시각 */
+.cake { position: absolute; pointer-events: none; }
+.cake > svg { overflow: visible; }
+.cake .slide, .cake .dot { opacity: 0; }
+.cake .wipe, .cake .grow { transform-box: fill-box; }
+.cake .wipe { transform-origin: 0 50%; }
+.cake .grow { transform-origin: 50% 0; }
+.cake.play .slide { opacity: 1; animation: cake-slide .75s cubic-bezier(.65, 0, .2, 1) var(--at) both, cake-show 1ms linear var(--at) both; }
+.cake.play .grow { animation: cake-grow .7s cubic-bezier(.3, .7, .15, 1) var(--at) both; }
+.cake.play .wipe { animation: cake-wipe .6s cubic-bezier(.3, .7, .15, 1) var(--at) both; }
+.cake.play .tint path { animation: cake-tint .5s ease-out var(--at) both; }
+.cake.play .dot { opacity: 1; animation: cake-dot .5s cubic-bezier(.3, 1.5, .5, 1) calc(var(--at) + var(--i) * .12s) both; }
+@keyframes cake-slide { from { transform: translate(-415px, var(--dy)); } }
+@keyframes cake-show { from { opacity: 0; } }
+@keyframes cake-grow { from { transform: scaleY(0); } }
+@keyframes cake-wipe { from { transform: scaleX(0); } }
+@keyframes cake-tint { from { fill: #fff; } }
+@keyframes cake-dot { from { opacity: 0; transform: scale(0); } }
+
 /* 스크롤 다운: 천천히 깜빡이고, 스크롤하면 화살표가 떨어지며 사라집니다. --p는 스크롤 진행도(0~1) */
 .menu-anchor { position: absolute; top: 50%; }
 .cue { --p: 0; position: absolute; opacity: calc(1 - var(--p)); }
@@ -84,5 +103,7 @@ a:focus-visible, [role="button"]:focus-visible, button:focus-visible { outline: 
 @media (prefers-reduced-motion: reduce) {
   .title .row svg, .title .frame > div, .title img { animation: none; }
   .cue svg, .cue-arrow { animation: none; }
+  .cake .slide, .cake .dot { opacity: 1; animation: none !important; }
+  .cake .grow, .cake .wipe, .cake .tint path { animation: none !important; }
   .lightbox[open] { animation: none; }
 }

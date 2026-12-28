@@ -195,6 +195,15 @@ if (cue) {
   });
 }
 
+// 케이크는 화면에 들어오면 재생하고, 완전히 벗어나면 처음으로 되돌립니다.
+const cake = document.querySelector('.cake');
+if (cake) {
+  new IntersectionObserver(([e]) => {
+    if (e.intersectionRatio >= 0.6) cake.classList.add('play');
+    else if (!e.isIntersecting) cake.classList.remove('play');
+  }, { threshold: [0, 0.6] }).observe(cake);
+}
+
 // 타이핑: 커서가 깜빡이며 한 글자씩 입력됩니다.
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function type(el) {
