@@ -1,6 +1,6 @@
 /* 1920px 시안을 화면 너비에 맞춰 그대로 확대·축소합니다. */
 * { box-sizing: border-box; }
-html { background: var(--bg, #fff); -webkit-text-size-adjust: 100%; }
+html { -webkit-text-size-adjust: 100%; }
 body { margin: 0; background: var(--bg); overflow-x: hidden; }
 svg { display: block; width: 100%; height: auto; }
 [hidden] { display: none; }
@@ -16,6 +16,21 @@ svg { display: block; width: 100%; height: auto; }
 .poster:hover { opacity: .88; }
 [role="button"]:focus:not(:focus-visible) { outline: none; }
 a:focus-visible, [role="button"]:focus-visible, button:focus-visible { outline: 3px solid #7a5cff; outline-offset: 4px; }
+
+/* 메인 타이틀: 넓은 자간에서 최종 자간으로 한 번에 모입니다. transform만 써서 부드럽게 움직입니다. */
+.title { position: absolute; pointer-events: none; }
+.title .row { position: absolute; inset: 0; }
+.title .row svg { position: absolute; overflow: visible; fill: #fff; }
+.title .frame, .title .frame > div { overflow: hidden; }
+.title .frame { position: absolute; }
+.title .frame > div { position: relative; width: 100%; height: 100%; }
+.title img { position: absolute; max-width: none; }
+.title .row svg, .title .frame > div, .title img {
+  animation: gather 2.6s cubic-bezier(.6, 0, .14, 1) calc(.5s + var(--row) * .12s) both paused;
+  will-change: transform;
+}
+.title.play .row svg, .title.play .frame > div, .title.play img { animation-play-state: running; }
+@keyframes gather { from { transform: translate3d(var(--from), 0, 0); } }
 
 /* 타이핑 커서 */
 .cursor { animation: blink 1s steps(1) infinite; }
@@ -55,5 +70,6 @@ a:focus-visible, [role="button"]:focus-visible, button:focus-visible { outline: 
   .nav-m span { color: #000; }
 }
 @media (prefers-reduced-motion: reduce) {
+  .title .row svg, .title .frame > div, .title img { animation: none; }
   .lightbox[open] { animation: none; }
 }

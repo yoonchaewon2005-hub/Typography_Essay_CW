@@ -170,6 +170,13 @@ function setup(cmp) {
 }
 document.querySelectorAll('[data-cmp]').forEach(setup);
 
+// 메인 타이틀은 이미지가 준비되면 시작합니다. (늦어도 2초 뒤)
+const title = document.querySelector('.title');
+if (title) {
+  const ready = Promise.all([...title.querySelectorAll('img')].map(i => i.decode().catch(() => {})));
+  Promise.race([ready, new Promise(r => setTimeout(r, 2000))]).then(() => title.classList.add('play'));
+}
+
 // 타이핑: 커서가 깜빡이며 한 글자씩 입력됩니다.
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function type(el) {
