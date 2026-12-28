@@ -93,6 +93,25 @@ function setup(cmp) {
   const start = rules(first);
   if ('auto' in cmp.dataset) { autoplay(); return; }
   if ('once' in cmp.dataset) { playOnce(); return; }
+  if ('replay' in cmp.dataset) { replay(); return; }
+
+  // 스크롤로 화면에 들어올 때마다 재생하고, 보이는 동안 마지막 장면을 유지합니다.
+  function replay() {
+    let played = false;
+    new IntersectionObserver(([e]) => {
+      if (e.intersectionRatio < 0.9 || played) return;
+      played = visible = true;
+      timer = setTimeout(go, 200, start.click);
+    }, { threshold: 0.9, rootMargin: '-7% 0px -12%' }).observe(cmp);
+    // 화면에서 완전히 사라진 뒤에만 처음 장면으로 되돌립니다.
+    new IntersectionObserver(([e]) => {
+      if (e.isIntersecting || !played) return;
+      played = visible = false;
+      clearTimeout(timer);
+      now = first;
+      settle();
+    }).observe(cmp);
+  }
 
   // 화면에 들어오면 0.5초 뒤 한 번 재생하고 마지막 장면을 유지합니다.
   function playOnce() {
