@@ -32,6 +32,18 @@ a:focus-visible, [role="button"]:focus-visible, button:focus-visible { outline: 
 .title.play .row svg, .title.play .frame > div, .title.play img { animation-play-state: running; }
 @keyframes gather { from { transform: translate3d(var(--from), 0, 0); } }
 
+/* 스크롤 다운: 천천히 깜빡이고, 스크롤하면 화살표가 떨어지며 사라집니다. --p는 스크롤 진행도(0~1) */
+.menu-anchor { position: absolute; top: 50%; }
+.cue { --p: 0; position: absolute; opacity: calc(1 - var(--p)); }
+.cue svg { overflow: visible; animation: breathe 2.8s ease-in-out infinite; }
+.cue-text { transform: translateY(calc(var(--p) * -14px)); }
+.cue-arrow { transform: translateY(calc(var(--p) * 70px)); }
+.cue-arrow { animation: bob 2.8s ease-in-out infinite; animation-composition: add; }
+.cue.gone { visibility: hidden; }
+.cue.gone svg, .cue.gone .cue-arrow { animation-play-state: paused; }
+@keyframes breathe { 50% { opacity: .2; } }
+@keyframes bob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(9px); } }
+
 /* 타이핑 커서 */
 .cursor { animation: blink 1s steps(1) infinite; }
 .cursor.busy { animation: none; }
@@ -71,5 +83,6 @@ a:focus-visible, [role="button"]:focus-visible, button:focus-visible { outline: 
 }
 @media (prefers-reduced-motion: reduce) {
   .title .row svg, .title .frame > div, .title img { animation: none; }
+  .cue svg, .cue-arrow { animation: none; }
   .lightbox[open] { animation: none; }
 }

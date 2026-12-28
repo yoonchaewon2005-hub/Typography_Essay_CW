@@ -177,6 +177,24 @@ if (title) {
   Promise.race([ready, new Promise(r => setTimeout(r, 2000))]).then(() => title.classList.add('play'));
 }
 
+// 스크롤 다운: 스크롤한 만큼 화살표가 내려가며 사라지고, 맨 위로 오면 다시 나타납니다.
+const cue = document.querySelector('.cue');
+if (cue) {
+  let queued = false;
+  const update = () => {
+    queued = false;
+    const p = Math.min(1, Math.max(0, scrollY / (innerHeight * 0.3)));
+    cue.style.setProperty('--p', p.toFixed(3));
+    cue.classList.toggle('gone', p === 1);
+  };
+  addEventListener('scroll', () => { if (!queued) { queued = true; requestAnimationFrame(update); } }, { passive: true });
+  update();
+  cue.addEventListener('click', e => {
+    e.preventDefault();
+    document.getElementById('menu').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
+  });
+}
+
 // 타이핑: 커서가 깜빡이며 한 글자씩 입력됩니다.
 const sleep = ms => new Promise(r => setTimeout(r, ms));
 async function type(el) {
