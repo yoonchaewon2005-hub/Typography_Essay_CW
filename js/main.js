@@ -195,6 +195,25 @@ if (cue) {
   });
 }
 
+// 한 번 재생하고 유지하는 그래픽. 다른 페이지에 다녀오면 처음부터 다시 재생합니다.
+const once = document.querySelectorAll('.once');
+if (once.length) {
+  const watch = new IntersectionObserver(list => list.forEach(e => {
+    if (e.intersectionRatio < 0.35) return;
+    e.target.classList.add('play');
+    watch.unobserve(e.target);
+  }), { threshold: 0.35 });
+  const begin = () => once.forEach(el => { el.classList.remove('play'); watch.observe(el); });
+  begin();
+  // 사진이 열릴 때 끊기지 않도록 미리 풀어 둡니다.
+  document.querySelectorAll('.process image').forEach(i => {
+    const pre = new Image();
+    pre.src = i.getAttribute('href');
+    pre.decode().catch(() => {});
+  });
+  addEventListener('pageshow', e => { if (e.persisted) begin(); });
+}
+
 // 케이크는 화면에 들어오면 재생하고, 완전히 벗어나면 처음으로 되돌립니다.
 const cake = document.querySelector('.cake');
 if (cake) {
