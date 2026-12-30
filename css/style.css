@@ -86,6 +86,20 @@ a:focus-visible, [role="button"]:focus-visible, button:focus-visible { outline: 
 @keyframes slide-open { from { transform: translateX(var(--from)); } }
 @keyframes flow { from { opacity: 0; transform: translateX(-14px) scale(.3); } }
 
+/* 자간·행간(영문) 도입부: 분홍 막대는 자간, 파란 띠는 행간 */
+.hero { position: absolute; inset: 0 0 auto; aspect-ratio: 1920 / 865; container-type: inline-size; overflow: hidden; pointer-events: none; }
+.hero svg, .hero i, .hero .readout { position: absolute; }
+.hero .letter, .hero .line, .hero i { will-change: transform; }
+.hero i { left: 0; top: 0; width: 10cqw; transform-origin: 0 0; }
+.hero .gap { top: 11.2cqw; height: 11.72cqw; background: #ffb0db; }
+.hero .band { left: 9.375cqw; width: 26.2cqw; height: 5cqw; background: #b0e1ff; opacity: .75; }
+.hero .ruler { top: 24.6cqw; height: .1cqw; background: #be0069; }
+.hero .ruler::before, .hero .ruler::after { content: none; }
+.hero .readout { top: 0; }
+.hero .num path { fill: #be0069; }
+.hero .state { opacity: 0; transition: opacity .25s; }
+.hero .state.on { opacity: 1; }
+
 /* 설명글이 차례로 떠오릅니다. */
 .cascade { opacity: 0; }
 .cascade.play { opacity: 1; animation: rise-in .6s cubic-bezier(.2, .7, .2, 1) calc(.1s + var(--i) * .16s) both; }

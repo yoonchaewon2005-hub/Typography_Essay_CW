@@ -201,6 +201,86 @@ if (cue) {
   });
 }
 
+// 자간·행간(영문) 도입부: 좁게 → 넓게 → 알맞게. 글자, 막대, 숫자가 같은 값으로 움직입니다.
+const hero = document.querySelector('.hero');
+if (hero) {
+  const SIZE = 300, LINE = 68, FIRST = 606;
+  const letters = [...hero.querySelectorAll('.letter')], info = JSON.parse(hero.dataset.letters);
+  const digits = JSON.parse(hero.dataset.digits);
+  const gaps = hero.querySelectorAll('.gap'), bands = hero.querySelectorAll('.band'), lines = hero.querySelectorAll('.line');
+  const ruler = hero.querySelector('.ruler');
+  const u = v => (v / 19.2).toFixed(4) + 'cqw';
+  const ease = t => (t < 0.5 ? 4 * t ** 3 : 1 - (2 - 2 * t) ** 3 / 2);
+  const part = (t, from, length) => ease(Math.min(1, Math.max(0, (t - from) / length)));
+  const wave = (t, start, [tight, loose, best]) =>
+    tight + (loose - tight) * part(t, start, 1150) + (best - loose) * part(t, start + 1250, 1000);
+
+  const shown = new Map();
+  function readout(name, text, state) {
+    const key = text + state;
+    if (shown.get(name) === key) return;
+    shown.set(name, key);
+    const box = hero.querySelector('.readout.' + name);
+    let x = 0;
+    box.querySelector('.num').innerHTML = [...text].map(c => {
+      const [d, w] = digits[c], g = `<path d="${d}" transform="translate(${x})"/>`;
+      x += w;
+      return g;
+    }).join('');
+    box.querySelectorAll('.state').forEach(s => s.classList.toggle('on', s.classList.contains(state)));
+  }
+
+  function draw(tracking, leading, bars) {
+    const last = info.length - 1, step = tracking * SIZE;
+    const left = info[0][1], right = info[last][0] + last * step + info[last][2];
+    const shift = 960 - (left + right) / 2;
+    const at = info.map(([x], i) => shift + x + i * step);
+    letters.forEach((el, i) => { el.style.transform = `translate3d(${u(at[i])}, 0, 0)`; });
+    gaps.forEach((el, i) => {
+      const from = at[i] + info[i][2], width = Math.max(0, at[i + 1] + info[i + 1][1] - from);
+      el.style.transform = `translate3d(${u(from)}, 0, 0) scaleX(${(width / 192).toFixed(5)})`;
+      el.style.opacity = bars;
+    });
+    ruler.style.transform = `translate3d(${u(shift + left)}, 0, 0) scaleX(${((right - left) / 192).toFixed(5)})`;
+    lines.forEach((el, i) => { el.style.transform = `translate3d(0, ${u(FIRST + i * leading)}, 0)`; });
+    bands.forEach((el, i) => {
+      const top = FIRST + i * leading + LINE * 0.05, height = Math.max(0, leading - LINE * 0.77);
+      el.style.transform = `translate3d(0, ${u(top)}, 0) scaleY(${(height / 96).toFixed(5)})`;
+      el.style.opacity = 0.75 * bars;
+    });
+  }
+  function frame(t) {
+    const s = wave(t, 450, [-0.09, 0.1, 0.03]), l = wave(t, 1500, [42, 112, 84]);
+    draw(s, l, 1);
+    const word = (v, low, high) => (v < low ? 'tight' : v > high ? 'loose' : 'optimal');
+    readout('spacing', Math.round(s * 100) + '%', word(s, 0.015, 0.045));
+    readout('leading', String(Math.round(l)), word(l, 74, 94));
+  }
+  let raf = 0;
+  const END = 3900;
+  function play() {
+    cancelAnimationFrame(raf);
+    let begin;
+    const tick = now => {
+      begin ??= now;
+      const t = now - begin;
+      frame(Math.min(t, END));
+      if (t < END) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+  }
+  frame(reduced ? END : 0);
+  if (!reduced) {
+    let on = false;
+    new IntersectionObserver(([e]) => {
+      if (e.intersectionRatio >= 0.35 && !on) { on = true; play(); }
+      else if (e.intersectionRatio < 0.02 && on) { on = false; cancelAnimationFrame(raf); frame(0); }
+    }, { threshold: [0, 0.02, 0.35], rootMargin: '-7% 0px 0px' }).observe(hero);
+    document.querySelector('.top')?.addEventListener('click', () => { if (on) play(); });
+  }
+  hero.frame = frame; // 화면 확인용
+}
+
 // 묶음이 화면에 들어오면 play, 모두 벗어나면 reset을 부릅니다.
 function sequence(items, needed, play, reset) {
   const seen = new Map();
