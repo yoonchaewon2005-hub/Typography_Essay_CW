@@ -94,15 +94,21 @@ function setup(cmp) {
   if ('auto' in cmp.dataset) { autoplay(); return; }
   if ('once' in cmp.dataset) { playOnce(); return; }
   if ('replay' in cmp.dataset) { replay(); return; }
+  if ('step' in cmp.dataset) { // 여러 개가 순서대로 재생되는 묶음 (아래 sequence)
+    cmp.addEventListener('step-play', () => { visible = true; go(start.click); });
+    cmp.addEventListener('step-reset', () => { visible = false; clearTimeout(timer); now = first; settle(); });
+    return;
+  }
 
   // 스크롤로 화면에 들어올 때마다 재생하고, 보이는 동안 마지막 장면을 유지합니다.
   function replay() {
+    const part = +cmp.dataset.replay || 0.9; // 이만큼 보이면 시작
     let played = false;
     new IntersectionObserver(([e]) => {
-      if (e.intersectionRatio < 0.9 || played) return;
+      if (e.intersectionRatio < part || played) return;
       played = visible = true;
       timer = setTimeout(go, 200, start.click);
-    }, { threshold: 0.9, rootMargin: '-7% 0px -12%' }).observe(cmp);
+    }, { threshold: part, rootMargin: '-7% 0px -12%' }).observe(cmp);
     // 화면에서 완전히 사라진 뒤에만 처음 장면으로 되돌립니다.
     new IntersectionObserver(([e]) => {
       if (e.isIntersecting || !played) return;
@@ -193,6 +199,35 @@ if (cue) {
     e.preventDefault();
     document.getElementById('menu').scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' });
   });
+}
+
+// 묶음이 화면에 들어오면 play, 모두 벗어나면 reset을 부릅니다.
+function sequence(items, needed, play, reset) {
+  const seen = new Map();
+  let on = false;
+  const io = new IntersectionObserver(list => {
+    list.forEach(e => seen.set(e.target, e.intersectionRatio));
+    if (!on && needed.every(el => (seen.get(el) ?? 0) >= 0.5)) { on = true; play(); }
+    else if (on && items.every(el => !seen.get(el))) { on = false; reset(); }
+  }, { threshold: [0, 0.01, 0.5] });
+  items.forEach(el => io.observe(el));
+}
+
+// 비교 연구: 윤고딕과 노토산스를 번갈아 하나씩 보여 줍니다.
+const steps = [...document.querySelectorAll('[data-step]')].sort((a, b) => a.dataset.step - b.dataset.step);
+if (steps.length) {
+  let timers = [];
+  sequence(steps, steps.slice(0, 2),
+    () => { timers = steps.map((el, i) => setTimeout(() => el.dispatchEvent(new Event('step-play')), 350 + i * 280)); },
+    () => { timers.forEach(clearTimeout); steps.forEach(el => el.dispatchEvent(new Event('step-reset'))); });
+}
+
+// 설명글 네 개를 1번부터 빠르게 이어서 보여 줍니다.
+const cascade = [...document.querySelectorAll('.cascade')];
+if (cascade.length) {
+  sequence(cascade, cascade.slice(0, 1),
+    () => cascade.forEach(el => el.classList.add('play')),
+    () => cascade.forEach(el => el.classList.remove('play')));
 }
 
 // 한 번 재생하고 유지하는 그래픽. 다른 페이지에 다녀오면 처음부터 다시 재생합니다.
